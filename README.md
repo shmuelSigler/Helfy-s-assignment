@@ -103,6 +103,12 @@ The stack is for local development: one Kafka broker, no TLS or authentication b
 
 ## Validation
 
-The Compose file was checked with Docker Compose v2.32.4, all image tags were checked in their registries, the Prometheus configuration passed `promtool`, and eight Node.js unit tests passed. Two clean end-to-end tests also ran against the services as native processes (with localhost addresses instead of Docker service names). The second run used Node.js 22.14.0 and Kafka Connect 3.7.0 to match the container image versions. The tests verified idempotent connector registration, the four seed snapshots without counter increments, insert/update/delete events on both tables, Elasticsearch logs, Prometheus counters, and data from both Grafana queries.
+Eight consumer unit tests passed. The Compose configuration and Prometheus configuration were validated.
 
-The Docker engine could not start in the development workspace because its required UID/GID mapping utilities and Unix sockets were unavailable. The actual image build and clean `docker-compose up` run therefore still require verification on a Docker-enabled host.
+The [Compose integration workflow](https://github.com/shmuelSigler/Helfy-s-assignment/actions/runs/52113441181) passed on an Ubuntu 24.04 GitHub-hosted runner. It built the consumer image and verified the stack in three scenarios:
+
+- Clean startup: four initial snapshot records and six zero-valued counters, followed by insert, update and delete events on both tables.
+- Restart with existing volumes: the connector resumed and the same end-to-end checks passed with new test rows.
+- Clean redeployment after deleting all project volumes: the end-to-end checks passed again.
+
+All three end-to-end runs verified Kafka records, consumer counters, Elasticsearch documents and Grafana panel data through the datasource query API. The Grafana checks validate the provisioned dashboard and queries, not visual rendering in a browser.
