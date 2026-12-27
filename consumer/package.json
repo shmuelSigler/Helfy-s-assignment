@@ -1,0 +1,16 @@
+{
+  "name": "cdc-consumer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@prometheus-io/client": "0.16.1",
+    "kafkajs": "2.2.4"
+  }
+}
