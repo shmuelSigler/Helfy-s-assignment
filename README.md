@@ -4,7 +4,7 @@ A small order database streams row changes through Debezium and Kafka to a Node.
 
 ## Run locally
 
-Requirements: Docker Engine with Docker Compose v2 (or Docker Desktop), free ports 3000, 8083, 9090, 9200 and 65530. Allow at least 6 GB of memory for Docker.
+Requirements: Docker Engine with Docker Compose v2 (or Docker Desktop), free ports 3000, 8083, 9090, 9200 and 65530. Allow at least 6 GB of memory and 10 GB of free disk space for Docker.
 
 From the repository root:
 
@@ -43,7 +43,7 @@ flowchart LR
 - Kafka runs as one combined broker/controller in KRaft mode, avoiding ZooKeeper for this local stack. Each CDC table has a topic (`cdc.shop.customers`, `cdc.shop.orders`) with one partition.
 - Kafka Connect runs the MySQL connector and stores schema history and offsets in Kafka. A one-shot service uses the Connect REST API to upsert the named connector and waits for its task to be running. Health-based dependencies prevent registration against an unready worker or database.
 - Debezium first snapshots existing rows, then tails the binlog. The consumer retains the raw event envelope, including `before`, `after`, operation and source metadata, as the message field in each JSON log. Snapshot reads (`r`) are logged but excluded from counters. Null tombstones are ignored because the preceding delete event already represents the change. Decimals are captured as strings to preserve precision.
-- Fluent Bit tails the same JSON lines written to the consumer's console, using a shared named volume instead of host-specific Docker log paths. It persists its read position and buffers, and sends logs to daily `cdc-*` Elasticsearch indices.
+- Fluent Bit tails the same JSON lines written to the consumer's console, using a shared named volume instead of host-specific Docker log paths. It persists its read position and buffers, and sends logs to daily `cdc-*` Elasticsearch indices. The single-node Elasticsearch instance uses free-space watermarks of 3 GB (low), 2 GB (high) and 1 GB (flood stage) so the demo can run on large, nearly full disks without disabling disk protection.
 - Prometheus scrapes the consumer every five seconds. The counter `cdc_events_total{table,operation}` is initialized for both tables and all three change operations. Grafana's pie chart uses the instant query `sum by (operation) (increase(cdc_events_total[1h]))`, aggregating across tables and handling observed counter resets. Prometheus estimates the increase over a sampled interval, so results can be fractional; display values are rounded to whole events.
 
 ## Verify
